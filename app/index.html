@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100b20">
+<title>মহারানী AI</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#100b20;color:white;
+ font-family:Arial,sans-serif;padding:18px
+}
+header{text-align:center;padding:20px}
+h1{color:#e5a4ff}
+.orb{
+ width:115px;height:115px;border-radius:50%;
+ margin:20px auto;
+ background:radial-gradient(circle,#f5b5ff,#9b4bd6,#432064);
+ display:grid;place-items:center;font-size:48px;
+ box-shadow:0 0 35px #b85aff
+}
+.panel{
+ background:#211832;padding:17px;
+ border-radius:18px;margin:15px 0
+}
+#chat{height:300px;overflow-y:auto}
+.msg{
+ padding:12px;margin:10px 0;
+ border-radius:13px;line-height:1.5;
+ overflow-wrap:anywhere
+}
+.user{background:#49305e;margin-left:30px}
+.ai{background:#302442;margin-right:20px}
+input,button{
+ padding:13px;border:0;border-radius:12px;
+ font-size:15px
+}
+input{
+ width:100%;background:#352747;color:white;
+ margin:7px 0
+}
+button{
+ background:linear-gradient(90deg,#9948d4,#d34caa);
+ color:white;font-weight:bold;margin:5px
+}
+.send{width:100%}
+.status{color:#9df5c0}
+</style>
+</head>
+
+<body>
+<header>
+ <div style="font-size:42px">👑</div>
+ <h1>মহারানী AI</h1>
+ <p>Your Personal AI Assistant</p>
+ <div class="orb">👸</div>
+ <div class="status" id="status">মহারানী প্রস্তুত</div>
+</header>
+
+<section class="panel">
+ <h3>💬 AI Assistant</h3>
+ <div id="chat">
+  <div class="msg ai">
+   নমস্কার! আমি মহারানী AI। তোমাকে কীভাবে সাহায্য করতে পারি?
+  </div>
+ </div>
+
+ <input id="message" placeholder="এখানে বাংলায় লিখুন...">
+ <button class="send" onclick="sendMessage()">➤ পাঠান</button>
+ <button onclick="startListening()">🎤 কথা বলুন</button>
+ <button onclick="speakLast()">🔊 আবার শুনুন</button>
+</section>
+
+<script>
+const chat=document.getElementById("chat");
+const message=document.getElementById("message");
+let lastReply="";
+let recognition=null;
+
+message.addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendMessage();
+});
+
+function addMessage(t,c){
+ const d=document.createElement("div");
+ d.className="msg "+c;
+ d.textContent=t;
+ chat.appendChild(d);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+async function sendMessage(){
+ const t=message.value.trim();
+ if(!t)return;
+
+ message.value="";
+ addMessage(t,"user");
+ document.getElementById("status").textContent="মহারানী ভাবছে...";
+
+ try{
+  const r=await fetch("/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message:t})
+  });
+
+  const d=await r.json();
+  if(!r.ok)throw Error(d.error||"AI error");
+
+  lastReply=d.reply;
+  addMessage(lastReply,"ai");
+  speak(lastReply);
+  document.getElementById("status").textContent="মহারানী প্রস্তুত";
+
+ }catch(e){
+  addMessage("সংযোগ সমস্যা: "+e.message,"ai");
+  document.getElementById("status").textContent="সংযোগ পরীক্ষা করুন";
+ }
+}
+
+function speak(t){
+ if(!window.speechSynthesis)return;
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(t);
+ u.lang="bn-IN";
+ u.rate=.95;
+ speechSynthesis.speak(u);
+}
+
+function speakLast(){
+ if(lastReply)speak(lastReply);
+}
+
+function startListening(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+ if(!SR){
+  alert("এই ব্রাউজারে Voice Recognition সমর্থিত নয়।");
+  return;
+ }
+
+ recognition=new SR();
+ recognition.lang="bn-IN";
+ recognition.onresult=e=>{
+  message.value=e.results[0][0].transcript;
+  sendMessage();
+ };
+ recognition.start();
+ document.getElementById("status").textContent="শুনছি...";
+}
+</script>
+</body>
+</html>

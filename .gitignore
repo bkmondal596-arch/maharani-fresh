@@ -1,0 +1,4 @@
+.env
+node_modules/
+android/.gradle/
+android/local.properties
